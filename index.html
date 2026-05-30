@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>仕入れ自動化ダッシュボード（デモ）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4EFE6;
+    --paper-2:#ECE4D6;
+    --ink:#211C16;
+    --ink-soft:#6B6256;
+    --card:#FFFDF9;
+    --line:#E2D8C7;
+    --green:#1C7A56;
+    --green-soft:#E4F0E9;
+    --clay:#C25A3A;
+    --clay-soft:#F6E3DA;
+    --gold:#C7902F;
+    --shadow:0 1px 2px rgba(33,28,22,.05),0 8px 24px rgba(33,28,22,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:"Zen Kaku Gothic New",sans-serif;
+    background:
+      radial-gradient(1200px 500px at 80% -10%, rgba(199,144,47,.10), transparent 60%),
+      radial-gradient(900px 600px at -10% 110%, rgba(28,122,86,.08), transparent 55%),
+      var(--paper);
+    color:var(--ink);
+    line-height:1.7;
+    min-height:100vh;
+    padding:clamp(16px,4vw,48px);
+  }
+  .wrap{max-width:980px;margin:0 auto}
+
+  /* header */
+  header{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-bottom:28px}
+  .htext{flex:1;min-width:240px}
+  .eyebrow{font-size:12px;letter-spacing:.22em;color:var(--green);font-weight:700;text-transform:uppercase}
+  h1{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:clamp(26px,5vw,40px);line-height:1.2;letter-spacing:.01em;margin:.15em 0 .2em}
+  .sub{color:var(--ink-soft);font-size:14px;max-width:52ch}
+  .badge{
+    display:inline-flex;align-items:center;gap:7px;margin-top:12px;
+    background:var(--clay-soft);color:var(--clay);font-weight:700;font-size:12px;
+    padding:6px 13px;border-radius:999px;letter-spacing:.04em;
+  }
+  .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--clay);animation:blink 1.6s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+  /* schedule strip */
+  .sched{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:14px 18px;box-shadow:var(--shadow);margin-bottom:22px;
+  }
+  .sched .pin{font-size:18px}
+  .sched .seg{font-size:13px;color:var(--ink-soft)}
+  .sched .seg b{color:var(--ink);font-family:"Space Mono",monospace}
+  .sched .arrow{color:var(--line);font-weight:700}
+
+  /* controls */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,26px);box-shadow:var(--shadow);margin-bottom:22px}
+  .panel h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;margin-bottom:16px}
+  .controls{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-end}
+  .sliders{display:flex;gap:26px;flex-wrap:wrap;flex:1;min-width:240px}
+  .field{flex:1;min-width:170px}
+  .field label{display:flex;justify-content:space-between;font-size:13px;font-weight:500;margin-bottom:8px}
+  .field label b{font-family:"Space Mono",monospace;color:var(--green);font-weight:700}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:999px;background:var(--paper-2);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--green);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--green);border:3px solid #fff;cursor:pointer}
+  .run{
+    font-family:inherit;font-weight:700;font-size:15px;color:#fff;cursor:pointer;
+    background:linear-gradient(135deg,#23925f,#176046);border:none;border-radius:14px;
+    padding:14px 26px;box-shadow:0 6px 18px rgba(28,122,86,.32);transition:.15s;white-space:nowrap;
+  }
+  .run:hover{transform:translateY(-1px);box-shadow:0 9px 22px rgba(28,122,86,.4)}
+  .run:active{transform:translateY(0)}
+  .run:disabled{opacity:.55;cursor:wait;transform:none}
+
+  /* stepper */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+  @media(max-width:680px){.steps{grid-template-columns:repeat(2,1fr)}}
+  .step{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;
+    position:relative;opacity:.5;transition:.35s;overflow:hidden;
+  }
+  .step .n{font-family:"Space Mono",monospace;font-size:11px;color:var(--ink-soft);letter-spacing:.1em}
+  .step .t{font-weight:700;font-size:14px;margin:4px 0 2px}
+  .step .d{font-size:12px;color:var(--ink-soft)}
+  .step .stat{position:absolute;top:14px;right:14px;font-size:14px}
+  .step.active{opacity:1;border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+  .step.done{opacity:1;border-color:var(--line)}
+  .step.active::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--green);animation:load 1s linear}
+  @keyframes load{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+
+  /* results */
+  .results{display:none}
+  .results.show{display:block;animation:fade .5s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .summary{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  .stat-card{flex:1;min-width:130px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+  .stat-card .k{font-size:12px;color:var(--ink-soft);font-weight:500}
+  .stat-card .v{font-family:"Space Mono",monospace;font-size:28px;font-weight:700;line-height:1.1;margin-top:4px}
+  .stat-card.ok .v{color:var(--green)}
+  .stat-card.ng .v{color:var(--clay)}
+
+  .block-title{font-family:"Shippori Mincho B1",serif;font-weight:700;font-size:19px;margin:24px 0 12px;display:flex;align-items:center;gap:10px}
+  .block-title .dot{width:9px;height:9px;border-radius:50%}
+  .dot.g{background:var(--green)}.dot.r{background:var(--clay)}
+
+  .list{display:flex;flex-direction:column;gap:10px}
+  .row{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:var(--shadow);
+  }
+  .row.ex{background:#fbf6f1;border-style:dashed;opacity:.92}
+  .rank{font-family:"Space Mono",monospace;font-weight:700;font-size:13px;color:var(--ink-soft);width:26px;flex:none;text-align:center}
+  .rinfo{flex:1;min-width:160px}
+  .rinfo .nm{font-weight:700;font-size:14px}
+  .rinfo .meta{font-size:12px;color:var(--ink-soft);font-family:"Space Mono",monospace}
+  .profit{text-align:right;font-family:"Space Mono",monospace;flex:none}
+  .profit .p{font-weight:700;font-size:17px;color:var(--green)}
+  .profit .m{font-size:12px;color:var(--ink-soft)}
+  .reasons{width:100%;display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
+  .tag{font-size:11px;background:var(--clay-soft);color:var(--clay);padding:3px 9px;border-radius:999px;font-weight:700}
+
+  /* LINE mock */
+  .line-wrap{display:flex;justify-content:center;margin-top:8px}
+  .phone{
+    width:100%;max-width:340px;background:#7E9CB6;border-radius:26px;padding:16px 14px 22px;
+    box-shadow:var(--shadow);
+  }
+  .phone .top{display:flex;align-items:center;gap:8px;color:#fff;font-size:12px;font-weight:700;margin-bottom:12px;padding:0 4px}
+  .phone .top .ic{width:22px;height:22px;border-radius:6px;background:#06C755;display:grid;place-items:center;font-size:12px}
+  .bubble{background:#fff;border-radius:4px 16px 16px 16px;padding:14px 15px;font-size:13px;line-height:1.7;white-space:pre-wrap;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+  .bubble .h{font-weight:900;color:var(--ink);margin-bottom:6px}
+  .stamp{font-size:10px;color:#eef;opacity:.85;text-align:right;margin-top:6px;font-family:"Space Mono",monospace}
+
+  footer{margin-top:36px;text-align:center;color:var(--ink-soft);font-size:12px;line-height:1.9}
+  footer .hint{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin-top:8px}
+  .empty{text-align:center;color:var(--ink-soft);font-size:14px;padding:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="htext">
+      <div class="eyebrow">業務自動化パートナー</div>
+      <h1>仕入れ自動化ダッシュボード</h1>
+      <p class="sub">問屋サイトの巡回からAmazon価格との比較、利益計算、仕入れ候補のLINE通知まで。毎日の判断作業をまるごと自動化する仕組みのデモです。</p>
+      <span class="badge">デモ表示・データはすべてダミー</span>
+    </div>
+  </header>
+
+  <div class="sched">
+    <span class="pin">⏰</span>
+    <span class="seg">毎日 <b>0:00</b> 問屋サイトを自動巡回</span>
+    <span class="arrow">→</span>
+    <span class="seg">価格比較・利益計算・選別</span>
+    <span class="arrow">→</span>
+    <span class="seg"><b>6:00</b> 仕入れ候補をLINE通知</span>
+  </div>
+
+  <div class="panel">
+    <h2>選別の条件（動かして試せます）</h2>
+    <div class="controls">
+      <div class="sliders">
+        <div class="field">
+          <label>利益率の下限 <b id="marginVal">10%</b></label>
+          <input type="range" id="margin" min="0" max="30" value="10" step="1">
+        </div>
+        <div class="field">
+          <label>価格変動の上限 <b id="volVal">15%</b></label>
+          <input type="range" id="vol" min="5" max="40" value="15" step="1">
+        </div>
+      </div>
+      <button class="run" id="run">今日の自動巡回を実行 ▶</button>
+    </div>
+  </div>
+
+  <div class="steps" id="steps">
+    <div class="step" data-i="0"><div class="stat"></div><div class="n">STEP 1</div><div class="t">問屋サイト巡回</div><div class="d">商品名・仕入値・JANを収集</div></div>
+    <div class="step" data-i="1"><div class="stat"></div><div class="n">STEP 2</div><div class="t">Amazon価格と比較</div><div class="d">手数料を引いて純利益を計算</div></div>
+    <div class="step" data-i="2"><div class="stat"></div><div class="n">STEP 3</div><div class="t">条件で選別</div><div class="d">利益率・価格変動でふるい分け</div></div>
+    <div class="step" data-i="3"><div class="stat"></div><div class="n">STEP 4</div><div class="t">LINEに通知</div><div class="d">仕入れ候補だけを朝に届ける</div></div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="summary">
+      <div class="stat-card"><div class="k">収集した商品</div><div class="v" id="sTotal">0</div></div>
+      <div class="stat-card ok"><div class="k">仕入れ候補</div><div class="v" id="sPass">0</div></div>
+      <div class="stat-card ng"><div class="k">除外</div><div class="v" id="sExc">0</div></div>
+    </div>
+
+    <div class="block-title"><span class="dot g"></span>仕入れ候補</div>
+    <div class="list" id="passList"></div>
+
+    <div class="block-title"><span class="dot r"></span>除外された商品</div>
+    <div class="list" id="excList"></div>
+
+    <div class="block-title">📱 朝6時に届くLINE通知</div>
+    <div class="line-wrap">
+      <div class="phone">
+        <div class="top"><span class="ic">L</span><span>業務自動化パートナー</span></div>
+        <div class="bubble" id="lineMsg"></div>
+        <div class="stamp">AM 6:00</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Claude Code × 物販自動化のデモ ／ 実データは使用していません
+    <br>
+    <span class="hint">本番では問屋サイトの規約確認・Keepa API（有料）・LINE Messaging API の設定が必要です</span>
+  </footer>
+
+</div>
+
+<script>
+// ===== ダミーデータ（Python版 mock_data.py と同じ）=====
+const PRODUCTS = [
+  {jan:"4901234567894", name:"ステンレスタンブラー 400ml",      supplier:680,  size:"standard"},
+  {jan:"4902345678901", name:"シリコン調理スプーン 3本セット",   supplier:420,  size:"small"},
+  {jan:"4903456789018", name:"折りたたみ傘 自動開閉",           supplier:1180, size:"standard"},
+  {jan:"4904567890125", name:"LEDデスクライト 調光式",          supplier:2200, size:"large"},
+  {jan:"4905678901232", name:"ヨガマット 10mm",                supplier:1450, size:"large"},
+  {jan:"4906789012349", name:"ステンレス水筒 500ml 真空",       supplier:980,  size:"standard"},
+  {jan:"4907890123456", name:"スマホスタンド アルミ",            supplier:550,  size:"small"},
+  {jan:"4908901234563", name:"保冷バッグ 大容量 25L",           supplier:890,  size:"standard"},
+  {jan:"4909012345670", name:"電動歯ブラシ替えブラシ 4本",        supplier:720,  size:"small"},
+  {jan:"4900123456787", name:"アロマディフューザー 300ml",       supplier:1650, size:"standard"},
+];
+const KEEPA = {
+  "4901234567894":{price:1480, hist:[1450,1480,1500,1480,1470], rank:8200},
+  "4902345678901":{price:980,  hist:[960,980,990,980,970],      rank:15400},
+  "4903456789018":{price:1880, hist:[1850,1900,1870,1880,1860], rank:22000},
+  "4904567890125":{price:3480, hist:[3400,3500,3480,3460,3490], rank:5100},
+  "4905678901232":{price:2980, hist:[3800,2400,3500,2200,2980], rank:31000},
+  "4906789012349":{price:1280, hist:[1250,1280,1300,1280,1270], rank:9800},
+  "4907890123456":{price:700,  hist:[690,700,710,700,695],      rank:42000},
+  "4908901234563":{price:1380, hist:[1350,1400,1380,1370,1390], rank:18700},
+  "4909012345670":{price:1180, hist:[1150,1180,1200,1180,1170], rank:6400},
+  "4900123456787":{price:2480, hist:[3200,1900,2900,2000,2480], rank:27000},
+};
+const FEE_RATE = 0.10;
+const FBA = {small:290, standard:434, large:603};
+const INBOUND = 50;
+
+const mean = a => a.reduce((s,x)=>s+x,0)/a.length;
+const pstdev = a => { const m=mean(a); return Math.sqrt(mean(a.map(x=>(x-m)**2))); };
+const yen = n => n.toLocaleString("ja-JP");
+
+function evaluate(p){
+  const k = KEEPA[p.jan];
+  const sell = k.price;
+  const referral = Math.round(sell*FEE_RATE);
+  const fba = FBA[p.size] ?? FBA.standard;
+  const net = sell - referral - fba - p.supplier - INBOUND;
+  const margin = net/sell;
+  const vol = pstdev(k.hist)/mean(k.hist);
+  return {...p, sell, rank:k.rank, net, margin, vol};
+}
+
+function classify(minMargin, maxVol){
+  const pass=[], exc=[];
+  PRODUCTS.map(evaluate).forEach(it=>{
+    const reasons=[];
+    if(it.margin < minMargin) reasons.push(`利益率 ${(it.margin*100).toFixed(1)}%`);
+    if(it.vol   > maxVol)     reasons.push(`価格変動 ${(it.vol*100).toFixed(1)}%`);
+    if(reasons.length) exc.push({...it, reasons});
+    else pass.push(it);
+  });
+  pass.sort((a,b)=>b.net-a.net);
+  return {pass, exc};
+}
+
+// ===== UI =====
+const $ = id => document.getElementById(id);
+const mS=$("margin"), vS=$("vol");
+mS.oninput = ()=> $("marginVal").textContent = mS.value+"%";
+vS.oninput = ()=> $("volVal").textContent = vS.value+"%";
+
+function renderResults(){
+  const minMargin = mS.value/100, maxVol = vS.value/100;
+  const {pass, exc} = classify(minMargin, maxVol);
+
+  $("sTotal").textContent = PRODUCTS.length;
+  $("sPass").textContent = pass.length;
+  $("sExc").textContent = exc.length;
+
+  $("passList").innerHTML = pass.length ? pass.map((p,i)=>`
+    <div class="row">
+      <div class="rank">${i+1}</div>
+      <div class="rinfo"><div class="nm">${p.name}</div>
+        <div class="meta">仕入 ¥${yen(p.supplier)} → 売値 ¥${yen(p.sell)} ／ ランク #${yen(p.rank)}</div></div>
+      <div class="profit"><div class="p">+¥${yen(p.net)}</div><div class="m">利益率 ${(p.margin*100).toFixed(1)}%</div></div>
+    </div>`).join("") : `<div class="empty">条件を満たす商品がありませんでした。スライダーをゆるめてみてください。</div>`;
+
+  $("excList").innerHTML = exc.map(p=>`
+    <div class="row ex">
+      <div class="rank">–</div>
+      <div class="rinfo"><div class="nm">${p.name}</div>
+        <div class="meta">売値 ¥${yen(p.sell)} ／ 純利益 ¥${yen(p.net)}</div></div>
+      <div class="reasons">${p.reasons.map(r=>`<span class="tag">${r}</span>`).join("")}</div>
+    </div>`).join("");
+
+  // LINE message
+  let msg = `<div class="h">☀ 本日の仕入れ候補 ${pass.length}件</div>`;
+  if(pass.length){
+    msg += pass.map((p,i)=>`${i+1}. ${p.name}\n   純利益 ¥${yen(p.net)}（利益率 ${(p.margin*100).toFixed(1)}%）`).join("\n");
+    msg += `\n\nリストを確認して仕入れ判断してください。`;
+  } else {
+    msg += `基準を満たす商品はありませんでした。`;
+  }
+  $("lineMsg").innerHTML = msg;
+}
+
+const stepEls = [...document.querySelectorAll(".step")];
+function resetSteps(){ stepEls.forEach(s=>{s.className="step"; s.querySelector(".stat").textContent="";}); }
+
+async function runPipeline(){
+  const btn = $("run"); btn.disabled = true;
+  $("results").classList.remove("show");
+  resetSteps();
+  for(let i=0;i<stepEls.length;i++){
+    const s = stepEls[i];
+    s.classList.add("active");
+    await new Promise(r=>setTimeout(r,900));
+    s.classList.remove("active"); s.classList.add("done");
+    s.querySelector(".stat").textContent = "✓";
+  }
+  renderResults();
+  $("results").classList.add("show");
+  btn.disabled = false;
+}
+
+$("run").addEventListener("click", runPipeline);
+// 条件変更で結果が出ていれば即再計算
+[mS,vS].forEach(el=>el.addEventListener("input", ()=>{
+  if($("results").classList.contains("show")) renderResults();
+}));
+</script>
+</body>
+</html>
